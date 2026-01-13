@@ -1,0 +1,244 @@
+
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8"/>
+        <title>Kepler.gl embedded map</title>
+
+        <!--Uber Font-->
+        <link rel="stylesheet" href="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/uber-fonts/4.0.0/superfine.css">
+
+        <!--Kepler css-->
+        <link href="https://unpkg.com/kepler.gl@3.2.5/umd/keplergl.min.css" rel="stylesheet">
+
+        <!--MapBox css-->
+        <link href="https://api.tiles.mapbox.com/mapbox-gl-js/v1.1.1/mapbox-gl.css" rel="stylesheet">
+        <link href="https://unpkg.com/maplibre-gl@^3/dist/maplibre-gl.css" rel="stylesheet">
+
+        <!-— facebook open graph tags -->
+        <meta property="og:url" content="http://kepler.gl/" />
+        <meta property="og:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool" />
+        <meta property="og:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets." />
+        <meta property="og:site_name" content="kepler.gl" />
+        <meta property="og:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="800" />
+        <meta property="og:image:height" content="800" />
+
+        <!-— twitter card tags -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content="@openjsf">
+        <meta name="twitter:creator" content="@openjsf">
+        <meta name="twitter:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool">
+        <meta name="twitter:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets.">
+        <meta name="twitter:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+
+        <!-- Load React/Redux -->
+        <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/redux@4.2.1/dist/redux.js" crossorigin></script>
+        <script src="https://unpkg.com/react-redux@8.1.2/dist/react-redux.min.js" crossorigin></script>
+        <script src="https://unpkg.com/styled-components@6.1.8/dist/styled-components.min.js" crossorigin></script>
+
+        <!-- Load Kepler.gl -->
+        <script src="https://unpkg.com/kepler.gl@3.2.5/umd/keplergl.min.js" crossorigin></script>
+
+        <style type="text/css">
+          body {margin: 0; padding: 0; overflow: hidden;}
+        </style>
+
+        <!--MapBox token-->
+        <script>
+          /**
+           * Provide your MapBox Token
+           **/
+          const MAPBOX_TOKEN = 'pk.eyJ1IjoidWNmLW1hcGJveCIsImEiOiJjbDBiYzlveHgwdnF0M2NtZzUzZWZuNWZ4In0.l9J8ptz3MKwaU9I4PtCcig';
+          const WARNING_MESSAGE = 'Please Provide a Mapbox Token in order to use Kepler.gl. Edit this file and fill out MAPBOX_TOKEN with your access key';
+        </script>
+
+        <!-- GA: Delete this as you wish, However to pat ourselves on the back, we only track anonymous pageview to understand how many people are using kepler.gl. -->
+        <script>
+          (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+          (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+          m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+          })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+          ga('create', 'UA-64694404-19', {
+            'storage': 'none',
+            'clientId': localStorage.getItem('ga:clientId')
+          });
+          ga(function(tracker) {
+              localStorage.setItem('ga:clientId', tracker.get('clientId'));
+          });
+          ga('set', 'checkProtocolTask', null); // Disable file protocol checking.
+          ga('set', 'checkStorageTask', null); // Disable cookie storage checking.
+          ga('set', 'historyImportTask', null); // Disable history checking (requires reading from cookies).
+          ga('set', 'page', 'keplergl-html');
+          ga('send', 'pageview');
+        </script>
+      </head>
+      <body>
+<div style="position:absolute; top:20px; left:20px; z-index:100; color:white; background:rgba(0,0,0,0.5); padding:10px; border-radius:5px;">
+    <h2 style="margin:0;">武汉市商业活力 3D 可视化地图</h2>
+    <p style="margin:5px 0 0 0; font-size:12px;">数据来源：OpenStreetMap | 制作者：[谭安余]</p>
+</div>
+        <!-- We will put our React component inside this div. -->
+        <div id="app">
+          <!-- Kepler.gl map will be placed here-->
+        </div>
+
+        <!-- Load our React component. -->
+        <script>
+          /* Validate Mapbox Token */
+          if ((MAPBOX_TOKEN || '') === '' || MAPBOX_TOKEN === 'PROVIDE_MAPBOX_TOKEN') {
+            alert(WARNING_MESSAGE);
+          }
+
+          /** STORE **/
+          const reducers = (function createReducers(redux, keplerGl) {
+            return redux.combineReducers({
+              // mount keplerGl reducer
+              keplerGl: keplerGl.keplerGlReducer.initialState({
+                uiState: {
+                  readOnly: true,
+                  currentModal: null
+                }
+              })
+            });
+          }(Redux, KeplerGl));
+
+          const middleWares = (function createMiddlewares(keplerGl) {
+            return keplerGl.enhanceReduxMiddleware([
+              // Add other middlewares here
+            ]);
+          }(KeplerGl));
+
+          const enhancers = (function craeteEnhancers(redux, middles) {
+            return redux.applyMiddleware(...middles);
+          }(Redux, middleWares));
+
+          const store = (function createStore(redux, enhancers) {
+            const initialState = {};
+
+            return redux.createStore(
+              reducers,
+              initialState,
+              redux.compose(enhancers)
+            );
+          }(Redux, enhancers));
+          /** END STORE **/
+
+          /** COMPONENTS **/
+          var KeplerElement = (function makeKeplerElement(react, keplerGl, mapboxToken) {
+            var LogoSvg = function LogoSvg() {
+              return react.createElement(
+                "div",
+                { className: "logo-container", style: {position: 'fixed', zIndex: 10000, padding: '4px'} },
+                  react.createElement(
+                    "svg",
+                    {
+                      className: "kepler_gl__logo",
+                      width: "107px",
+                      height: "21px",
+                      viewBox: "0 0 124 24"
+                    },
+                    react.createElement(
+                      "g",
+                      { transform: "translate(13.500000, 13.500000) rotate(45.000000) translate(-13.500000, -13.500000) translate(4.000000, 4.000000)" },
+                      react.createElement("rect", { x: "0", y: "6", transform: "matrix(2.535181e-06 1 -1 2.535181e-06 18.1107 6.0369)", fill: "#535C6C", width: "12.1", height: "12.1" }),
+                      react.createElement("rect", { x: "6", y: "0", transform: "matrix(2.535182e-06 1 -1 2.535182e-06 18.1107 -6.0369)", fill:"#1FBAD6", width: "12.1", height: "12.1" })
+                    ),
+                    react.createElement(
+                      "g",
+                      {},
+                      react.createElement("path", { fill:"#1FBAD6", d: "M39,8.7h2.2l-2.8,4.2l2.9,5.1H39l-2.4-4.2h-1.3V18h-2V5l2-0.1v7.3h1.3L39,8.7z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M42.4,13.3c0-1.5,0.4-2.7,1.1-3.5s1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C42.8,16.1,42.4,14.9,42.4,13.3z M46.6,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S47.2,10.1,46.6,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M57.1,18.2c-1,0-1.8-0.3-2.3-0.9l0,0l0,1.3v2.5h-2V8.7h1.5l0.3,0.9h0c0.3-0.3,0.7-0.6,1.2-0.7 c0.4-0.2,0.9-0.3,1.4-0.3c1.2,0,2.1,0.4,2.7,1.1c0.6,0.7,0.9,2,0.9,3.7c0,1.6-0.3,2.8-1,3.7C59.2,17.8,58.3,18.2,57.1,18.2z M56.7,10.3c-0.4,0-0.8,0.1-1.1,0.2c-0.3,0.2-0.6,0.4-0.8,0.7v4.3c0.2,0.3,0.4,0.5,0.7,0.7c0.3,0.2,0.7,0.3,1.1,0.3 c0.7,0,1.2-0.2,1.6-0.7c0.4-0.5,0.5-1.3,0.5-2.5c0-0.8-0.1-1.4-0.2-1.8s-0.4-0.7-0.7-0.9C57.6,10.4,57.2,10.3,56.7,10.3z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M63.2,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S63.2,16.8,63.2,16z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M68.2,13.3c0-1.5,0.4-2.7,1.1-3.5c0.7-0.8,1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C68.6,16.1,68.2,14.9,68.2,13.3z M72.4,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S73,10.1,72.4,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M80.2,8.7l0.1,1.7h0c0.3-0.6,0.7-1.1,1.1-1.4c0.4-0.3,1-0.5,1.6-0.5c0.4,0,0.7,0,1,0.1l-0.1,2 c-0.3-0.1-0.7-0.2-1-0.2c-0.7,0-1.3,0.3-1.7,0.8c-0.4,0.5-0.7,1.2-0.7,2.1V18h-2V8.7H80.2z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M83.8,17c0-0.8,0.4-1.2,1.2-1.2c0.8,0,1.2,0.4,1.2,1.2c0,0.8-0.4,1.1-1.2,1.1C84.2,18.2,83.8,17.8,83.8,17z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M88.5,18.7c0-0.8,0.4-1.4,1.2-1.8c-0.6-0.3-0.9-0.8-0.9-1.5c0-0.7,0.4-1.2,1.1-1.6c-0.3-0.3-0.6-0.6-0.7-0.9 c-0.2-0.4-0.2-0.8-0.2-1.3c0-1,0.3-1.8,0.9-2.3c0.6-0.5,1.6-0.8,2.8-0.8c0.5,0,1,0,1.4,0.1c0.4,0.1,0.8,0.2,1.1,0.4l2.4-0.2v1.5 h-1.5c0.2,0.4,0.2,0.8,0.2,1.3c0,1-0.3,1.7-0.9,2.2s-1.5,0.8-2.7,0.8c-0.7,0-1.2-0.1-1.6-0.2c-0.1,0.1-0.2,0.2-0.3,0.3 c-0.1,0.1-0.1,0.2-0.1,0.4c0,0.2,0.1,0.3,0.2,0.4c0.1,0.1,0.3,0.2,0.6,0.2l2.7,0.2c1,0.1,1.7,0.3,2.2,0.6c0.5,0.3,0.8,0.9,0.8,1.7 c0,0.6-0.2,1.1-0.5,1.5c-0.4,0.4-0.9,0.8-1.5,1c-0.7,0.2-1.5,0.4-2.4,0.4c-1.3,0-2.3-0.2-3-0.6C88.8,20.1,88.5,19.5,88.5,18.7z M95.1,18.4c0-0.3-0.1-0.5-0.3-0.7s-0.6-0.2-1.1-0.3l-2.7-0.3c-0.2,0.1-0.4,0.3-0.5,0.5c-0.1,0.2-0.2,0.4-0.2,0.6 c0,0.4,0.2,0.8,0.5,1c0.4,0.2,1,0.3,1.8,0.3C94.2,19.5,95.1,19.2,95.1,18.4z M94.3,11.5c0-0.6-0.1-1-0.4-1.2 c-0.3-0.2-0.7-0.3-1.3-0.3c-0.7,0-1.1,0.1-1.4,0.3c-0.3,0.2-0.4,0.6-0.4,1.2s0.1,1,0.4,1.2c0.3,0.2,0.7,0.3,1.4,0.3 c0.6,0,1.1-0.1,1.3-0.4S94.3,12,94.3,11.5z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M99.4,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S99.4,16.8,99.4,16z" })
+                    )
+                  )
+                );
+              };
+
+            return function App() {
+              var rootElm = react.useRef(null);
+              var _useState = react.useState({
+                width: window.innerWidth,
+                height: window.innerHeight
+              });
+              var windowDimension = _useState[0];
+              var setDimension = _useState[1];
+              react.useEffect(function sideEffect(){
+                function handleResize() {
+                  setDimension({width: window.innerWidth, height: window.innerHeight});
+                };
+                window.addEventListener('resize', handleResize);
+                return function() {window.removeEventListener('resize', handleResize);};
+              }, []);
+              return react.createElement(
+                'div',
+                {style: {position: 'absolute', left: 0, width: '100vw', height: '100vh'}},
+                LogoSvg(),
+                react.createElement(keplerGl.KeplerGl, {
+                  mapboxApiAccessToken: mapboxToken,
+                  id: "map",
+                  width: windowDimension.width,
+                  height: windowDimension.height
+                })
+              )
+            }
+          }(React, KeplerGl, MAPBOX_TOKEN));
+
+          const app = (function createReactReduxProvider(react, reactRedux, KeplerElement) {
+            return react.createElement(
+              reactRedux.Provider,
+              {store},
+              react.createElement(KeplerElement, null)
+            )
+          }(React, ReactRedux, KeplerElement));
+          /** END COMPONENTS **/
+
+          /** Render **/
+          (function render(react, reactDOM, app) {
+            const container = document.getElementById('app');
+            const root = reactDOM.createRoot(container);
+            root.render(app);
+          }(React, ReactDOM, app));
+        </script>
+        <!-- The next script will show how to interact directly with Kepler map store -->
+        <script>
+          /**
+           * Customize map.
+           * In the following section you can use the store object to dispatch Kepler.gl actions
+           * to add new data and customize behavior
+           */
+          (function customize(keplerGl, store) {
+            const datasets = [{"version":"v1","data":{"id":"-3slwxi","label":"wuhan_data.csv","color":[143,47,191],"allData":[[30.6228461,114.2652585,"中百超市",null,"supermarket"],[30.6204272,114.2802182,"百佳超市",null,"supermarket"],[30.6238801,114.2820599,"易初莲花",null,"supermarket"],[30.5319499,114.3371091,"肯德基","fast_food",null],[30.5317019,114.3378067,"麦当劳","fast_food",null],[30.5318343,114.3374524,"亚贸兴汇影城","cinema",null],[30.4775822,114.3449682,"中百超市 教育超市",null,"supermarket"],[30.4795902,114.3483956,"教工食堂","restaurant",null],[30.4770231,114.3446071,"火锅城","restaurant",null],[30.5168646,114.426258,"韵苑食堂","restaurant",null],[30.5167423,114.426508,"韵苑学生服务中心",null,"supermarket"],[30.5173799,114.428916,null,null,"supermarket"],[30.5172528,114.4290367,"东篱","cafe",null],[30.5157811,114.430396,"东园","restaurant",null],[30.5139695,114.4261473,"学生食堂","restaurant",null],[30.4549201,114.3875425,"莘莘超市",null,"supermarket"],[30.4538357,114.3893959,"运动员餐厅","restaurant",null],[30.4554254,114.388157,null,"restaurant",null],[30.4581375,114.3904637,"华师一附中教工餐厅","restaurant",null],[30.4796531,114.3504882,null,"restaurant",null],[30.4827055,114.3367513,null,"restaurant",null],[30.5084975,114.4254932,null,null,"supermarket"],[30.4992683,114.1549336,"JK Mall",null,"supermarket"],[30.5177843,114.4160252,null,null,"supermarket"],[30.5179249,114.4112239,null,"cafe",null],[30.4956205,114.3353392,null,"restaurant",null],[30.4758971,114.3308036,"荷清水乡(新址)","restaurant",null],[30.4788216,114.3438467,"附中食堂","restaurant",null],[30.5524818,114.3407732,"水高食堂","restaurant",null],[30.5402344,114.338566,"肖记公安牛肉鱼杂馆","restaurant",null],[30.5477145,114.3357309,null,"restaurant",null],[30.6087695,114.3016561,null,"restaurant",null],[30.4657739,114.3067787,null,null,"supermarket"],[30.4812537,114.3794727,"南湖春酒店","restaurant",null],[30.4231311,114.4288356,"三清园","restaurant",null],[30.4237602,114.4307614,"一粟堂","restaurant",null],[30.4181143,114.4249571,"九华厅","restaurant",null],[30.4188082,114.4241149,"七品居","restaurant",null],[30.5792602,114.2695245,null,null,"mall"],[30.5167653,114.4011283,"百品屋","restaurant",null],[30.5164509,114.4004015,"西一食堂","restaurant",null],[30.5316218,114.365176,"中商平价东湖店",null,"supermarket"],[30.5339782,114.36207,"珈园小观园","restaurant",null],[30.5131005,114.426147,"百盛园","restaurant",null],[30.5175971,114.4175486,"港饮之港","bar",null],[30.5085206,114.4249141,null,"restaurant",null],[30.508414,114.3973945,"凯威啤酒屋","restaurant",null],[30.5242863,114.3581432,"武商超市 - 珞喻店",null,"supermarket"],[30.5171626,114.4190615,"同味堂","restaurant",null],[30.5172481,114.4180934,"同福堂","restaurant",null],[30.5168171,114.4199175,"同畅堂","restaurant",null],[30.5319916,114.3482675,"秀玉红茶坊 (武昌店)","cafe",null],[30.5515668,114.2896555,null,null,"supermarket"],[30.5070414,114.4254774,"简朴菜","restaurant",null],[30.5517704,114.289473,"麦当劳","fast_food",null],[30.5033939,114.3838596,"一食堂","restaurant",null],[30.5033246,114.3846213,"学生二食堂","restaurant",null],[30.5048129,114.3873143,"教工食堂","restaurant",null],[30.5041658,114.3804639,"肯德基","fast_food",null],[30.5036689,114.381282,"东来顺","restaurant",null],[30.5046072,114.3801957,"中商平价杨家湾店",null,"supermarket"],[30.5057058,114.3802284,"简朴寨","restaurant",null],[30.5821488,114.3508971,"武汉光明万丽酒店","restaurant",null],[30.5138166,114.3939882,"三国英雄","restaurant",null],[30.5094355,114.3902198,"肯德基","fast_food",null],[30.5091166,114.4190213,"外婆家","restaurant",null],[30.5090967,114.4192031,"三国英雄","restaurant",null],[30.4857225,114.3907166,"麦当劳","fast_food",null],[30.477165,114.3773496,null,null,"supermarket"],[30.4799609,114.3832538,"北苑超市",null,"supermarket"],[30.5078942,114.3977421,"中影天河国际影城","cinema",null],[30.50819,114.3973559,"肯德基","fast_food",null],[30.507811,114.3971842,"麦当劳","fast_food",null],[30.507811,114.3963795,"禾绿回旋寿司","restaurant",null],[30.5073534,114.3969321,"参差咖啡","cafe",null],[30.480549,114.4052876,"沃尔玛",null,"supermarket"],[30.5243452,114.3584518,"肯德基","fast_food",null],[30.5277125,114.3489031,"天河国际影城 (乐天城店)","cinema",null],[30.5097064,114.3898402,"鲁广超市",null,"supermarket"],[30.554608,114.2394958,"麦当劳","fast_food",null],[30.5855527,114.2790341,"肯德基","fast_food",null],[30.5840125,114.2847258,"麦当劳","fast_food",null],[30.5838951,114.2853971,"肯德基","fast_food",null],[30.5808386,114.2852146,"肯德基","fast_food",null],[30.5004441,114.1632257,"必胜客","restaurant",null],[30.521455,114.175007,"Aloha","fast_food",null],[30.5333431,114.3116164,"肯德基","fast_food",null],[30.6289246,114.2594716,"McDonald's","fast_food",null],[30.5255447,114.3583106,"麦当劳","fast_food",null],[30.5251588,114.3588524,"平平美食广场","restaurant",null],[30.5323349,114.3594451,"金三角酒店","restaurant",null],[30.5250942,114.3577177,"牛太郎烧烤","restaurant",null],[30.5325342,114.3589452,"华莱士","fast_food",null],[30.5250201,114.3578332,"傣妹火锅","restaurant",null],[30.4799087,114.3506267,null,"restaurant",null],[30.5261293,114.3538534,"北区食堂","restaurant",null],[30.5278875,114.3533787,"金马门国际美食百汇","restaurant",null],[30.5304861,114.3488206,"红鼎豆捞 (街道口店)","restaurant",null],[30.5381087,114.3457371,"金三利大酒店","restaurant",null],[30.535223,114.351567,"肯德基","fast_food",null],[30.5310994,114.3649526,"鑫三利大酒店","restaurant",null],[30.535446,114.351192,"優品匯",null,"supermarket"],[30.5634733,114.2067603,"东鑫大酒店","restaurant",null],[30.554095,114.2274549,"武商量贩红光店",null,"supermarket"],[30.5551021,114.2210605,"中百仓储墨水湖购物广场",null,"supermarket"],[30.551641,114.2600681,"沃尔玛",null,"supermarket"],[30.5118766,114.3444415,"中商平价超市",null,"supermarket"],[30.5121063,114.3461189,"工贸家电",null,"supermarket"],[30.5127809,114.3370534,null,null,"supermarket"],[30.5091156,114.3615679,"龙阳康佳建材广场",null,"supermarket"],[30.5076551,114.3701081,"欧亚达家具城",null,"supermarket"],[30.5424312,114.3519543,"自强超市",null,"supermarket"],[30.5077718,114.3732175,"武商量贩卓豹店",null,"supermarket"],[30.6086381,114.3545898,"理工大学二超市",null,"supermarket"],[30.6096779,114.355545,"理工大学海虹超市",null,"supermarket"],[30.6079968,114.3531797,"三食堂","restaurant",null],[30.6075218,114.3531873,"六、七食堂","restaurant",null],[30.4224996,114.4244836,"中百超市洋湖大道店",null,"department_store"],[30.4224996,114.4250388,"藏龙影院","cinema",null],[30.4227956,114.4249476,"华莱士","restaurant",null],[30.5752212,114.2729121,null,null,"supermarket"],[30.5802735,114.2669638,null,"restaurant",null],[30.5908266,114.2972797,null,"cinema",null],[30.5896442,114.2972314,"禅石咖啡酒吧餐厅","restaurant",null],[30.5891963,114.2971029,"外滩音乐茶吧","bar",null],[30.5899628,114.2974033,"名人世家夜总会","bar",null],[30.5989024,114.301598,"胡锦酒楼","restaurant",null],[30.5720784,114.2577741,null,"cinema",null],[30.5870028,114.2455759,"易初莲花",null,"supermarket"],[30.5775078,114.2456759,"小蓝鲸","restaurant",null],[30.577771,114.2446621,"艳阳天","restaurant",null],[30.5796602,114.2323939,"武商量贩",null,"supermarket"],[30.5941148,114.2585599,"中百仓储",null,"supermarket"],[30.4559158,114.3965146,null,"restaurant",null],[30.5300554,114.3485937,"永和大王","restaurant",null],[30.5356578,114.3511186,"必胜客","restaurant",null],[30.5344152,114.3511618,"豪客来牛排","restaurant",null],[30.4826998,114.3001317,"西区食堂","restaurant",null],[30.5355234,114.3513731,"江南小观园","restaurant",null],[30.569542,114.279958,"麦当劳","fast_food",null],[30.5989626,114.2676392,"四季恋餐厅","restaurant",null],[30.5377004,114.3221187,null,"fast_food",null],[30.5311872,114.3697353,"澳门豆捞","restaurant",null],[30.5316354,114.3700196,"汉江情","restaurant",null],[30.5320605,114.3702128,"美味故事","restaurant",null],[30.51342,114.3091134,"中商平价南湖店",null,"supermarket"],[30.5334808,114.3336709,null,"bar",null],[30.5835023,114.284115,"星巴克","cafe",null],[30.5451902,114.4088119,"? - Food on piers in a lotus pond","restaurant",null],[30.5124308,114.3235007,null,"cafe",null],[30.5329366,114.3548346,"自强超市",null,"supermarket"],[30.5243181,114.3444306,"Wuhan University of Technology Canteen 武汉理工大学 东校区食堂","restaurant",null],[30.6538691,114.3002562,"城市广场摩尔影城","cinema",null],[30.6536465,114.3002131,"星巴克","cafe",null],[30.6536306,114.3000836,"麦当劳","fast_food",null],[30.6534768,114.2995414,"必胜客","fast_food",null],[30.4618654,114.3904859,"聚缘庄生态园","restaurant",null],[30.4567894,114.3938486,"高飞超市",null,"supermarket"],[30.4797984,114.4048955,"永和大王","fast_food",null],[30.4804136,114.4049052,"必胜客","restaurant",null],[30.4807071,114.4049063,"肯德基","fast_food",null],[30.5806568,114.2861246,"永和大王","fast_food",null],[30.5807966,114.2867663,"万达影城","cinema",null],[30.4778308,114.4049631,"华谊兄弟影院","cinema",null],[30.4616503,114.4036335,"中百超市",null,"supermarket"],[30.5606643,114.332106,"周黑鸭","restaurant","deli"],[30.555798,114.3408411,"星巴克","cafe",null],[30.5582007,114.3379005,"翠华餐厅","restaurant",null],[30.5847026,114.2844014,"许留山","fast_food",null],[30.6080435,114.3551914,"国德兴邦超市",null,"supermarket"],[30.6092457,114.3560534,"华莱士","fast_food",null],[30.6095736,114.3514095,"武汉理工大学三超市",null,"supermarket"],[30.6120584,114.3508848,"校园文化纪念品",null,"supermarket"],[30.6079127,114.353087,"超超文具",null,"supermarket"],[30.6078472,114.3531015,"玉春百货",null,"supermarket"],[30.6080193,114.3530703,"派乐汉堡","fast_food",null],[30.6079646,114.3530787,"晨光文具",null,"supermarket"],[30.6099774,114.3512676,"豆花妈妈","cafe",null],[30.609181,114.3559763,"蒸好吃","restaurant",null],[30.608973,114.3556753,"东北快餐","restaurant",null],[30.6090594,114.3557991,"小博士","restaurant",null],[30.609313,114.3561608,"重庆番茄鱼","restaurant",null],[30.6107532,114.2461624,"麦当劳","fast_food",null],[30.5318724,114.2557229,"武商量贩",null,"supermarket"],[30.5316922,114.2559,"麦当劳","fast_food",null],[30.6152929,114.2471195,"麦当劳","fast_food",null],[30.4776069,114.3787328,"西苑小吃街","restaurant",null],[30.507214,114.3387244,"升升美食广场","restaurant",null],[30.5284815,114.3517622,"漫咖啡","cafe",null],[30.5288762,114.3497039,"继光香香鸡","restaurant",null],[30.5288143,114.3513556,"博纳国际影城","cinema",null],[30.5906906,114.3414183,"新世界百货",null,"mall"],[30.5252812,114.3574663,"醉得意","restaurant",null],[30.5205633,114.3517297,"桂香园","restaurant",null],[30.514522,114.3570086,"东二食堂","restaurant",null],[30.5215352,114.3515331,"博雅美食城","restaurant",null],[30.5777356,114.2446477,"夜宴天","restaurant",null],[30.5067265,114.3952867,"巨幕影城","cinema",null],[30.514845,114.3937867,null,"bar",null],[30.5335029,114.3200844,"麦芽堂",null,"department_store"],[30.5323712,114.3116186,"肯德基","fast_food",null],[30.5324338,114.3117101,"麦当劳","fast_food",null],[30.5278243,114.3158553,"彭厨","restaurant",null],[30.4570098,114.4087521,"中百超市",null,"supermarket"],[30.528921,114.3201925,"中百超市",null,"supermarket"],[30.5378947,114.359144,"肯德基","fast_food",null],[30.5156021,114.3208365,"姜辣坊","restaurant",null],[30.5264808,114.3155051,"简朴寨","restaurant",null],[30.5268451,114.3571617,"贵哥卤肉卷","fast_food",null],[30.5269213,114.3571796,"MrLai台北脆皮鸡排","restaurant",null],[30.5270088,114.3569682,"永利妍农家菜","restaurant",null],[30.5270787,114.3569813,"凌枫轩自助盒饭连锁","restaurant",null],[30.5274821,114.3574496,"强仔过桥米线","restaurant",null],[30.5275392,114.3572601,"鲜碧园","cafe",null],[30.5276158,114.3573019,"小滋小味","fast_food",null],[30.5268846,114.357171,"麻麻鱼府","restaurant",null],[30.5272808,114.3574911,"黔韵来","restaurant",null],[30.527357,114.3574947,"正宗襄阳牛肉面","restaurant",null],[30.5275079,114.3572416,"特尔香烤肉饭","fast_food",null],[30.5278691,114.3577566,"味香居","restaurant",null],[30.5279926,114.3575212,"布朗尼西饼","cafe",null],[30.5283584,114.3577283,"大鹏牛肉粉","restaurant",null],[30.5287014,114.3579158,"抹茶炒酸奶","fast_food",null],[30.5289108,114.3580721,"周黑鸭","fast_food",null],[30.5290122,114.3581116,"帝森蛋糕","cafe",null],[30.5291493,114.3581724,"广东烧卤饭","restaurant",null],[30.5298246,114.3584925,"赵记怪味面","fast_food",null],[30.5304294,114.358996,"扇味黄焖鸡米饭","fast_food",null],[30.5305607,114.359057,"馋嘴花甲","fast_food",null],[30.5307233,114.3591126,"重庆红牛小吃","restaurant",null],[30.5309672,114.3591891,"小罗餐厅","restaurant",null],[30.53151,114.3593898,"香溪园餐厅","restaurant",null],[30.5313466,114.3593718,"老王烧烤","fast_food",null],[30.5323194,114.3596411,"老熊家私房菜","restaurant",null],[30.5322417,114.359427,"川香碳锅鱼","restaurant",null],[30.5321289,114.3592093,"饭米李米","restaurant",null],[30.5321927,114.3594141,"徐氏牛杂馆","restaurant",null],[30.5324071,114.3593384,"周氏鸭脖","restaurant",null],[30.5324508,114.3592032,"辣子香","restaurant",null],[30.5327961,114.3581369,"奇味黄焖鸡米饭","fast_food",null],[30.5330105,114.3576555,"重庆鸡公煲","restaurant",null],[30.5342971,114.3509873,"新农明彪秘制牛肉面馆","fast_food",null],[30.5339959,114.3504913,"农家木桶套餐饭","restaurant",null],[30.5336668,114.3501986,"大味火锅","restaurant",null],[30.5335617,114.3498896,"汝矣岛炒酸奶","fast_food",null],[30.5333236,114.35004,"王氏饼屋","fast_food",null],[30.5312724,114.349063,"蓉城自助小火锅","restaurant",null],[30.5315959,114.3491336,"粥王府","restaurant",null],[30.5311449,114.3489997,"小川料理","restaurant",null],[30.530912,114.3488942,"凌枫轩中式快餐","fast_food",null],[30.5303748,114.3487282,"小派鸡排","fast_food",null],[30.5281081,114.3523777,"重百火锅","restaurant",null],[30.5301583,114.3117161,"周黑鸭","fast_food","deli"],[30.5344576,114.3122457,"天伦万金国际广场",null,"department_store"],[30.6130119,114.2817449,null,"bar",null],[30.6058856,114.3015935,"Lilly Cafe","cafe",null],[30.5151624,114.322611,"迎曦居","restaurant",null],[30.5151701,114.3224756,"流年酒轩","restaurant",null],[30.6058801,114.3023013,"毛氏气泡包","restaurant",null],[30.5504911,114.300686,"天天红油赵师傅热干面","restaurant",null],[30.5955069,114.2973454,"怪味一元路烧饼","restaurant",null],[30.5976226,114.2983007,"四平牛杂","restaurant",null],[30.6127868,114.3063102,"武汉天地",null,"department_store"],[30.6218606,114.2191373,"楚魚王","restaurant",null],[30.569991,114.2845678,"沿江一号",null,"department_store"],[30.5560411,114.3409066,"红鼎豆捞(汉街店)","restaurant",null],[30.537792,114.3578949,"布咖啡","cafe",null],[30.5472315,114.2554345,null,"restaurant",null],[30.535051,114.3106835,null,"restaurant",null],[30.6367413,114.2872547,"小尾羊火锅酒楼","restaurant",null],[30.6341126,114.2867663,"中百超市",null,"supermarket"],[30.6367915,114.2877104,"中百超市",null,"supermarket"],[30.5006927,114.1601287,null,"restaurant",null],[30.5348551,114.3601665,"它山咖啡","cafe",null],[30.5781323,114.3274104,"湖北大学小礼堂","fast_food",null],[30.5659911,114.0548423,"肯德基","fast_food",null],[30.5827663,114.0262571,"麦当劳","fast_food",null],[30.5826744,114.0261229,"华莱士","fast_food",null],[30.5848236,114.0284216,null,"restaurant",null],[30.609927,114.3051977,null,"restaurant",null],[30.5425522,114.4086315,"东湖177","cafe",null],[30.5443731,114.4088591,null,"bar",null],[30.582285,114.2862436,"星巴克","cafe",null],[30.5576641,114.3386661,"肯德基","fast_food",null],[30.5310457,114.3378324,"McDonald's","fast_food",null],[30.505385,114.4362767,null,"restaurant",null],[30.6115278,114.4147114,"顺风缘餐厅(武汉火车站店)","restaurant",null],[30.611571,114.4156648,"如家餐厅(团结大道)","restaurant",null],[30.6117637,114.4155776,"乡村味(武汉高铁站店)","restaurant",null],[30.6018929,114.4100121,"中百超市(白马馨居分店)",null,"supermarket"],[30.6290314,114.1189071,"Emperor restaurant wuhan","restaurant",null],[30.6064269,114.2500127,"Oceanwide Cineplex","cinema",null],[30.5600952,114.3333141,"星巴克","cafe",null],[30.5596194,114.3342993,"Lady Seven Cafe","cafe",null],[30.5369906,114.2989124,"星巴克","cafe",null],[30.5460494,114.2985245,"黄鹤楼咖啡馆","cafe",null],[30.4364168,114.4232475,"家家乐","restaurant",null],[30.4675182,114.38047,"川菜故事","restaurant",null],[30.508236,114.3747664,"星巴克","cafe",null],[30.4766355,114.4883887,"超市",null,"supermarket"],[30.4745477,114.3839591,"南苑超市",null,"supermarket"],[30.4805198,114.3812253,"悦网咖","internet_cafe",null],[30.4778354,114.3794312,"银兴网吧","internet_cafe",null],[30.5478135,114.2697908,"尚福宴酒店","restaurant",null],[30.5243396,114.3959399,null,"restaurant",null],[30.5148026,114.3451683,"盒马鲜生武汉珞狮路店",null,"mall"],[30.5151842,114.3453831,"南国雄楚广场",null,"mall"],[30.5769621,114.246818,null,"restaurant",null],[30.4674043,114.379329,"Qing Ying","restaurant",null],[30.465988,114.375489,null,"restaurant",null],[30.5225223,114.3914571,"瑞幸咖啡","cafe",null],[30.469305,114.3845881,null,null,"supermarket"],[30.4562865,114.4202934,"有家便利店",null,"supermarket"],[30.5280196,114.3499974,"必胜客","restaurant",null],[30.5280612,114.3491444,"肯德基","fast_food",null],[30.5277516,114.3502495,"星巴克","cafe",null],[30.555902,114.3407217,"麦当劳","fast_food",null],[30.5509611,114.3472804,"湖北省地方志办公室","cafe",null],[30.5089154,114.4002341,"海底捞火锅","restaurant",null],[30.5085692,114.4006939,"外婆家","restaurant",null],[30.5287521,114.3502869,"绿茶","restaurant",null],[30.5285442,114.3513735,"海底捞","restaurant",null],[30.531818,114.3369835,"海底捞火锅","restaurant",null],[30.5096554,114.3918547,"肯德基","fast_food",null],[30.5096995,114.3927421,"星巴克","cafe",null],[30.5085642,114.3907085,"华夏国际影城","cinema",null],[30.5088284,114.3914511,"肯德基","fast_food",null],[30.5089071,114.3911958,"星巴克","cafe",null],[30.4954474,114.4052684,"肯德基","fast_food",null],[30.5877665,114.2798401,"星巴克","cafe",null],[30.5873538,114.2803178,"肯德基","fast_food",null],[30.5872528,114.2798731,"大润发",null,"supermarket"],[30.5872186,114.280131,"必胜客","restaurant",null],[30.4924386,114.4048054,"海底捞火锅","restaurant",null],[30.5858188,114.2816228,"星巴克","cafe",null],[30.5712872,114.2607492,"海底捞火锅","restaurant",null],[30.571343,114.2608043,"星巴克","cafe",null],[30.5794336,114.2855451,"沃尔玛",null,"supermarket"],[30.4750337,114.3587433,"荟五教超",null,"supermarket"],[30.4724526,114.3581728,"荟十教超",null,"supermarket"],[30.4734224,114.3586066,"零鸭鲜卤","fast_food",null],[30.4749217,114.3574099,"7tt",null,"supermarket"],[30.5276842,114.3478044,"麦当劳","fast_food",null],[30.5298398,114.3485662,"麦当劳","fast_food",null],[30.5286985,114.3504732,"汉堡王","fast_food",null],[30.5289388,114.3510445,"矢量咖啡","cafe",null],[30.5912255,114.337843,"肯德基","fast_food",null],[30.5860468,114.2808018,"M+购物中心",null,"mall"],[30.5814933,114.2860482,"王府井百貨",null,"mall"],[30.5808791,114.2877673,"麦当劳","fast_food",null],[30.529435,114.3485329,"新世界百貨 (武昌店)",null,"mall"],[30.5273418,114.3479643,"未来城购物中心",null,"mall"],[30.5320365,114.3368009,"武商超市",null,"supermarket"],[30.5386183,114.326394,"麦当劳","fast_food",null],[30.5385559,114.3263001,"優品匯",null,"supermarket"],[30.5864786,114.3435387,"群星城",null,"mall"],[30.5869312,114.343485,"麦当劳","fast_food",null],[30.5864047,114.3440107,"汉堡王","fast_food",null],[30.5893371,114.3356288,"福客茂",null,"mall"],[30.5918793,114.3396199,"麦当劳","fast_food",null],[30.592027,114.3394751,"中百超市",null,"supermarket"],[30.5913782,114.3385766,"麦当劳","fast_food",null],[30.5915052,114.3383727,"沃尔玛",null,"supermarket"],[30.620431,114.1613976,"IKEA Restaurant","fast_food",null],[30.6205556,114.1622827,"McDonald's","fast_food",null],[30.6205995,114.1626958,"肯德基","fast_food",null],[30.6203156,114.1636024,"Auchan",null,"supermarket"],[30.6200732,114.1632564,"金逸电影","cinema",null],[30.6194696,114.1615961,"矢量咖啡","cafe",null],[30.5072123,114.2012505,"星巴克","cafe",null],[30.506274,114.1996144,"AEON",null,"supermarket"],[30.5065791,114.2004029,"McDonald's","fast_food",null],[30.5044068,114.199212,"汉堡王","fast_food",null],[30.5043236,114.1987024,"中影國際影城","cinema",null],[30.5083631,114.2014383,"Subway","fast_food",null],[30.5080904,114.2015938,"必胜客","restaurant",null],[30.5044854,114.1989545,"星巴克","cafe",null],[30.6524539,114.231883,"汉堡王","fast_food",null],[30.6524308,114.2320708,"麦当劳","fast_food",null],[30.6524492,114.2322693,"肯德基","fast_food",null],[30.6530676,114.2340824,"永旺",null,"supermarket"],[30.6528692,114.2310033,"CGV影城","cinema",null],[30.5080929,114.395869,"大洋百貨",null,"mall"],[30.478857,114.355626,"呷哺呷哺","restaurant",null],[30.4788029,114.3556258,"肯德基","fast_food",null],[30.4788564,114.3555188,"氧气层","restaurant",null],[30.5245551,114.3907586,"肯德基","fast_food",null],[30.5298524,114.3937141,"华莱士（地大北区店）","fast_food",null],[30.6448031,114.3058262,"Wanhan Supermarket",null,"supermarket"],[30.5525532,114.3050158,null,"restaurant",null],[30.5319727,114.2566455,"王府井酒店","restaurant",null],[30.5284254,114.2508594,"中百超市",null,"supermarket"],[30.5212181,114.2461048,"楼千里","restaurant",null],[30.5154797,114.4126872,"露天电影院遗址","cinema",null],[30.4789454,114.3384507,"教超",null,"supermarket"],[30.631606,114.1387319,"蜜雪冰城","fast_food",null],[30.3187936,114.0739981,"蜜雪冰城","fast_food",null],[30.8736289,114.3685508,"蜜雪冰城","fast_food",null],[30.5457196,114.3569127,"提亚","cafe",null],[30.529347,114.3530741,"信息学部清真食堂","restaurant",null],[30.5308673,114.3538323,"珞珈川味面馆","restaurant",null],[30.5325966,114.3545755,"伊达图文快印",null,"supermarket"],[30.5329018,114.3546132,"水果店",null,"supermarket"],[30.5326514,114.3526407,"五洲餐厅","restaurant",null],[30.5338202,114.3537086,"珞俐便民店",null,"supermarket"],[30.5712405,114.2622688,"凯德广场",null,"mall"],[30.5087192,114.4137078,"常青麦香园","restaurant",null],[30.5087238,114.4143113,"肯德基","fast_food",null],[30.5087145,114.4144508,"大米先生","restaurant",null],[30.5301577,114.3538716,"珞珈山综合商店",null,"supermarket"],[30.4552009,114.3864039,"泳池门口的超市",null,"supermarket"],[30.591026,114.3384931,"星巴克","cafe",null],[30.5912435,114.3408194,"星巴克","cafe",null],[30.5905751,114.3414872,"肯德基","fast_food",null],[30.4966565,114.5342876,"麦当劳","fast_food",null],[30.4783525,114.3842652,null,"cafe",null],[30.4736847,114.383331,"口口香","restaurant",null],[30.5216214,114.2971583,"武商量贩（武泰闸店）",null,"supermarket"],[30.5145338,114.2935862,"中百仓储",null,"supermarket"],[30.5515748,114.2893068,"北京华联",null,"supermarket"],[30.7019882,114.4104464,"蜜雪冰城","cafe",null],[30.4761483,114.3738798,"奶茶店","cafe",null],[30.4747791,114.3756413,"十食堂旧址（地下）","restaurant",null],[30.476102,114.3745635,"十食堂东区","restaurant",null],[30.5438099,114.3530813,"黄蜀郎鸡公煲","restaurant",null],[30.5301533,114.3546728,"初汀","restaurant",null],[30.5301542,114.3545326,"茶颜悦色","cafe",null],[30.5301551,114.3544107,"古茗","cafe",null],[30.5302998,114.3542628,"霸王茶姬","cafe",null],[30.5301555,114.3543502,"肯德基","fast_food",null],[30.5440717,114.3526868,"重庆小面","restaurant",null],[30.5440743,114.3525184,"宝岛小厨","restaurant",null],[30.5447527,114.3523879,"水力百货",null,"department_store"],[30.542406,114.3518922,"派乐汉堡","fast_food",null],[30.5423626,114.3517848,"小胡鸭","restaurant",null],[30.5375115,114.3589811,"瑞幸咖啡","cafe",null],[30.537618,114.3590414,"茶颜悦色","cafe",null],[30.5377442,114.3591129,"呷哺呷哺","restaurant",null],[30.5379918,114.3592028,"Tim Hortons","cafe",null],[30.4773264,114.3810249,"桥楼","restaurant",null],[30.5751059,114.0370595,"中百仓储",null,"supermarket"],[30.4965766,114.5345192,"星巴克","cafe",null],[30.496864,114.5341243,"中百超市",null,"supermarket"],[30.4947367,114.5328495,"瑞幸咖啡","cafe",null],[30.5161224,114.3455517,"V2 hood","bar",null],[30.5251258,114.3468803,"MQ club","bar",null],[30.4983576,114.5334218,"茶百道","cafe",null],[30.4982473,114.5334685,"蜜雪冰城","cafe",null],[30.4935668,114.5145608,"武商超级生活馆",null,"supermarket"],[30.5279994,114.352712,"小民大排档","restaurant",null],[30.512957,114.4261898,"汉堡王","fast_food",null],[30.5130067,114.4260932,"呷哺呷哺","restaurant",null],[30.5131064,114.4258943,"排档江湖","restaurant",null],[30.5131007,114.4259985,"周麻婆","restaurant",null],[30.5129024,114.4259475,"吉野家","fast_food",null],[30.5129138,114.4259121,"氧气层","restaurant",null],[30.507194,114.4244722,"肯德基","fast_food",null],[30.507208,114.4243367,"大米先生","restaurant",null],[30.5427637,114.3016198,"肯德基","fast_food",null],[30.5651364,114.3639182,"东湖73号","restaurant",null],[30.5956679,114.2922106,"张老三杜家鸡","restaurant",null],[30.584688,114.2895199,"星巴克","cafe",null],[30.530305,114.3546648,"九筒冒菜","restaurant",null],[30.5301561,114.3542573,"瑞幸咖啡","cafe",null],[30.5303554,114.3567565,null,null,"supermarket"],[30.5319862,114.3347679,"星巴克","cafe",null],[30.5322577,114.3541748,"双子座甄品汇",null,"supermarket"],[30.5303034,114.3545438,"钵钵鸡","restaurant",null],[30.5302438,114.3546099,"刘长和手工粉面","restaurant",null],[30.5081938,114.3998599,"Manner Coffee","cafe",null],[30.5089135,114.400613,"Wagon Coffee","cafe",null],[30.5058349,114.4003744,"Wangon Coffee","cafe",null],[30.5081718,114.399725,"M Stand","cafe",null],[30.5088181,114.3994385,"星巴克","cafe",null],[30.5089153,114.4006626,"茶颜悦色","cafe",null],[30.5611299,114.3309547,"名创优品",null,"department_store"],[30.5610179,114.3311394,"喜茶","cafe",null],[30.5583391,114.3376317,"霸王茶姬","cafe",null],[30.5084472,114.3972364,"M Stand","cafe",null],[30.5074187,114.3984496,"老乡鸡","restaurant",null],[30.5079091,114.3997252,"铁板焦饭","restaurant",null],[30.507933,114.399848,"麦香园热干面","restaurant",null],[30.5088281,114.3994872,"Tim Hortons","cafe",null],[30.4931553,114.4039815,"CHESTNUT","bar",null],[30.4936755,114.4049584,"星巴克","cafe",null],[30.4941943,114.4046534,"Tim Hortons","cafe",null],[30.4942834,114.4040969,"老乡鸡","restaurant",null],[30.4939417,114.4040755,"Wagon Coffee","cafe",null],[30.5068408,114.3977282,"海底捞火锅","restaurant",null],[30.5058304,114.4003859,"闽味福清小吃","restaurant",null],[30.5057953,114.4005665,"袁记云饺","restaurant",null],[30.5065292,114.3983127,"山治厨房","restaurant",null],[30.5024764,114.4049937,"小川洋风料理","restaurant",null],[30.5030767,114.4060833,"星巴克","cafe",null],[30.5029483,114.4060764,"Taco Bell","fast_food",null],[30.4927001,114.4051706,"因象咖啡","cafe",null],[30.4924172,114.4051376,"瑞幸咖啡","cafe",null],[30.496113,114.4079747,"Manner Coffee","cafe",null],[30.5026122,114.4060005,"中影南方影城","cinema",null],[30.4938701,114.4041085,"NEWDAY","bar",null],[30.5088029,114.4079569,"星巴克","cafe",null],[30.5085956,114.4079395,"麦当劳","fast_food",null],[30.5084008,114.4006296,"无印良品",null,"department_store"],[30.5087332,114.3989465,"一点点","cafe",null],[30.5806733,114.2875252,"星巴克","cafe",null],[30.5812439,114.2878209,"CHAGEE 霸王茶姬","cafe",null],[30.581179,114.2879563,"达美乐比萨","fast_food",null],[30.5812278,114.2878624,"luckin coffee 瑞幸咖啡","cafe",null],[30.5547653,114.3030556,"CHAGEE 霸王茶姬","cafe",null],[30.5546558,114.3040116,"茶颜悦色","cafe",null],[30.4957929,114.4078987,"星巴克","cafe",null],[30.4957829,114.4079992,"M Stand","cafe",null],[30.4963396,114.4078377,"Bang Bakery","restaurant",null],[30.4922852,114.4047341,"大润发",null,"supermarket"],[30.4406272,114.4359833,"星巴克","cafe",null],[30.4406261,114.4358438,"茶百道","cafe",null],[30.4406238,114.4357155,"肯德基","fast_food",null],[30.4411241,114.435618,"COTTI Coffee","cafe",null],[30.4937331,114.4048909,"名创优品",null,"department_store"],[30.4930752,114.404913,"必胜客","restaurant",null],[30.478687,114.404669,"星巴克","cafe",null],[30.4963084,114.4070376,"星巴克","cafe",null],[30.5051742,114.4004129,"一点点","cafe",null],[30.4956626,114.4069971,"麦当劳","fast_food",null],[30.5045421,114.4009276,"库迪咖啡","cafe",null],[30.5047108,114.4010094,"盒马鲜生",null,"supermarket"],[30.5059505,114.3987168,"肯德基","fast_food",null],[30.5045683,114.4011351,"瑞幸咖啡","cafe",null],[30.6013077,114.2930672,"Coffee Réveiller","cafe",null],[30.6010649,114.2927757,"阳阳生烫牛肉面","restaurant",null],[30.4164651,114.309785,"麦当劳","fast_food",null],[30.4164856,114.3095944,"瑞幸咖啡","cafe",null],[30.4164569,114.310028,"蜜雪冰城","cafe",null],[30.4164638,114.3099497,"书亦烧仙草","cafe",null],[30.4963926,114.4081021,"o'eat","restaurant",null],[30.4950743,114.4085108,"中百生活剧场",null,"supermarket"],[30.5084673,114.3986331,"麦当劳","fast_food",null],[30.5977209,114.2835857,"RUA","cafe",null],[30.5921064,114.2926574,"脱力香料厨房","restaurant",null],[30.5937911,114.2663252,"A.C.T Coffee Lab","cafe",null],[30.6060672,114.3034426,"A Giraffe Coffee&Cacao","cafe",null],[30.5815695,114.2728971,"Green Hand","cafe",null],[30.5951885,114.264995,"爱·那不勒斯披萨","restaurant",null],[30.6044965,114.2803033,"Living Room 单杯","cafe",null],[30.6045637,114.2802095,"SENSE LAB","cafe",null],[30.6042069,114.280663,"Ofelia","restaurant",null],[30.6049147,114.2793816,"EGG","cafe",null],[30.6041604,114.2807265,"STOP&GO","cafe",null],[30.6043009,114.2805581,"九九","cafe",null],[30.6046342,114.280111,"Bigbig Burger","restaurant",null],[30.6044617,114.2803686,"每日咖啡","cafe",null],[30.6056165,114.2782388,"麦当劳","fast_food",null],[30.6045291,114.2802536,"悬浮林","cafe",null],[30.6044184,114.2804245,"山川一蔌","cafe",null],[30.6045989,114.280157,"VISCUBE","cafe",null],[30.6040933,114.2808057,"Smile and Salad","restaurant",null],[30.6043286,114.2805135,"Lazypho 懒粉","bar",null],[30.6041265,114.2807734,"week yee","cafe",null],[30.5058822,114.4003226,"77 Bar","bar",null],[30.5058756,114.4003377,"阿美泉州面线糊","restaurant",null],[30.5376209,114.3589075,"梅园教工食堂","restaurant",null],[30.5800094,114.2859003,"真茶屋","cafe",null],[30.6087143,114.3034207,"真茶屋","cafe",null],[30.608622,114.3033832,"茶百道","cafe",null],[30.5392993,114.3265802,"茶颜悦色","cafe",null],[30.5392184,114.3265427,"星巴克","cafe",null],[30.5392877,114.326599,"真茶屋","cafe",null],[30.539528,114.3277899,"必胜客","restaurant",null],[30.5397197,114.3278838,"奈雪的茶","cafe",null],[30.5399299,114.3279911,"星巴克","cafe",null],[30.5504278,114.2970743,"爷爷不泡茶","cafe",null],[30.5498509,114.2972501,"瑞幸咖啡","cafe",null],[30.6081841,114.303085,"三更浪","restaurant",null],[30.5554982,114.4017716,null,"restaurant",null],[30.4979916,114.5332468,"瑞幸咖啡","cafe",null],[30.4126354,114.3663771,"肯德基","fast_food",null],[30.4655798,114.6049812,"麦当劳","fast_food",null],[30.5630165,114.2220855,"7烧烤","fast_food",null],[30.532201,114.3277464,"Brother Bo's","restaurant",null],[30.5354774,114.3270538,"McDonald's","fast_food",null],[30.5323972,114.3270841,"wooli","bar",null],[30.5303062,114.3547609,"老乡鸡","restaurant",null],[30.4396002,114.2582657,"库迪咖啡","cafe",null],[30.4395737,114.2582866,"科大超市(南园店)",null,"supermarket"],[30.4392637,114.2582827,"蜜雪冰城","cafe",null],[30.4451754,114.2634163,"瑞幸咖啡","cafe",null],[30.5816352,114.3315387,"肯德基","fast_food",null],[30.6499979,114.581098,"麦当劳","fast_food",null],[30.5882219,114.0310998,"Pull-Tab 拉环咖啡","cafe",null],[30.5451419,114.3521015,"伴糖咖啡","cafe",null],[30.5444755,114.3524283,"爷爷不泡茶","cafe",null],[30.5451766,114.3524303,"水力综合商店",null,"supermarket"],[30.5332184,114.3515095,"沙县小吃","restaurant",null],[30.5684538,114.2561461,"老唐家江湖菜(崇仁街爱国社区店)","restaurant",null],[30.581199,114.2928881,"满旗楼","restaurant",null],[30.4555393,114.2630328,"肯德基","fast_food",null],[30.5480576,114.244036,"王府井酒店","restaurant",null],[30.5286908,114.3503766,"星巴克","cafe",null],[30.52871,114.3508367,"茶颜悦色","cafe",null],[30.5286376,114.3508801,"古茗","cafe",null],[30.5287386,114.3512126,"火瀑椒麻火锅","restaurant",null],[30.485801,114.3023355,"中商超市",null,"supermarket"],[30.4499015,114.0108244,"肯德基","fast_food",null],[30.4917903,114.6154157,"川府老火锅","restaurant",null],[30.4972935,114.6094285,"卤武士卤味","restaurant",null],[30.4944489,114.5143165,"汉堡王","fast_food",null],[30.496531,114.533369,"霸王茶姬","cafe",null],[30.4966149,114.53266,"老乡鸡","restaurant",null],[30.5327324,114.3550315,"星湖园餐厅","restaurant",null],[30.5380605,114.3590189,"O2氧气层","bar",null],[30.5381866,114.3590921,"小肆川","restaurant",null],[30.5380277,114.3591119,"饱立来","fast_food",null],[30.5388471,114.3574741,"珞珈咖啡","cafe",null],[30.5551428,114.4991009,"库迪咖啡","cafe",null],[30.5550375,114.4993638,"袁记云饺","restaurant",null],[30.5560604,114.4977761,"老乡鸡","restaurant",null],[30.556226,114.4979634,"古茗","cafe",null],[30.5563215,114.4979732,"霸王茶姬","cafe",null],[30.5555755,114.4976634,"必胜客","restaurant",null],[30.5420947,114.3568154,"WHU1893","cafe",null],[30.59145,114.258646,"红土CLAY新派印度餐厅","restaurant",null],[30.5377729,114.358811,"自强超市",null,"supermarket"],[30.4954184,114.5348169,"化隆牛肉拉面","restaurant",null],[30.5118764,114.4193053,"麦当劳","fast_food",null],[30.5668368,114.3705888,"肯德基","fast_food",null],[30.5247044,114.3907654,"蜜雪冰城","cafe",null],[30.5231858,114.3998446,"周麻婆","restaurant",null],[30.5263124,114.4092787,"楚云庄","restaurant",null]],"fields":[{"name":"@lat","type":"real","format":"","analyzerType":"FLOAT"},{"name":"@lon","type":"real","format":"","analyzerType":"FLOAT"},{"name":"name","type":"string","format":"","analyzerType":"STRING"},{"name":"amenity","type":"string","format":"","analyzerType":"STRING"},{"name":"shop","type":"string","format":"","analyzerType":"STRING"}],"type":"","metadata":{"id":"-3slwxi","format":"row","label":"wuhan_data.csv"},"disableDataOperation":false}}];
+            const config = {"version":"v1","config":{"visState":{"filters":[],"layers":[{"id":"gkf5fw","type":"point","config":{"dataId":"-3slwxi","columnMode":"points","label":"new layer","color":[117,222,227],"highlightColor":[252,242,26,255],"columns":{"lat":"@lat","lng":"@lon"},"isVisible":true,"visConfig":{"radius":10,"fixedRadius":false,"opacity":0.8,"outline":false,"thickness":2,"strokeColor":null,"colorRange":{"name":"Global Warming","type":"sequential","category":"Uber","colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"]},"strokeColorRange":{"name":"Global Warming","type":"sequential","category":"Uber","colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"]},"radiusRange":[0,50],"filled":true,"billboard":false,"allowHover":true,"showNeighborOnHover":false,"showHighlightColor":true},"hidden":false,"textLabel":[]},"visualChannels":{"colorField":null,"colorScale":"quantile","strokeColorField":null,"strokeColorScale":"quantile","sizeField":null,"sizeScale":"linear"}},{"id":"925z84f","type":"hexagon","config":{"dataId":"-3slwxi","label":"point","color":[231,159,213],"highlightColor":[252,242,26,255],"columns":{"lat":"@lat","lng":"@lon"},"isVisible":true,"visConfig":{"opacity":0.8,"worldUnitSize":0.5,"resolution":8,"colorRange":{"colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"],"name":"Global Warming","type":"sequential","category":"Uber"},"coverage":1,"sizeRange":[0,500],"percentile":[0,100],"elevationPercentile":[0,100],"elevationScale":20,"enableElevationZoomFactor":true,"fixedHeight":false,"colorAggregation":"count","sizeAggregation":"count","enable3d":true},"hidden":false,"textLabel":[{"field":null,"color":[255,255,255],"size":18,"offset":[0,0],"anchor":"start","alignment":"center","outlineWidth":0,"outlineColor":[255,0,0,255],"background":false,"backgroundColor":[0,0,200,255]}]},"visualChannels":{"colorField":null,"colorScale":"quantile","sizeField":null,"sizeScale":"linear"}}],"effects":[],"interactionConfig":{"tooltip":{"fieldsToShow":{"-3slwxi":[{"name":"name","format":null},{"name":"amenity","format":null},{"name":"shop","format":null}]},"compareMode":false,"compareType":"absolute","enabled":true},"brush":{"size":0.5,"enabled":false},"geocoder":{"enabled":false},"coordinate":{"enabled":false}},"layerBlending":"normal","overlayBlending":"normal","splitMaps":[],"animationConfig":{"currentTime":null,"speed":1},"editor":{"features":[],"visible":true}},"mapState":{"bearing":14.294117647058822,"dragRotate":true,"latitude":30.54844938785295,"longitude":114.25386135594492,"pitch":38.44297144377849,"zoom":11.119774254244746,"isSplit":false,"isViewportSynced":true,"isZoomLocked":false,"splitMapViewports":[]},"mapStyle":{"styleType":"dark-matter","topLayerGroups":{},"visibleLayerGroups":{"label":true,"road":true,"border":true,"building":true,"water":true,"land":true,"3d building":false},"threeDBuildingColor":[15.035172933000911,15.035172933000911,15.035172933000911],"backgroundColor":[0,0,0],"mapStyles":{}},"uiState":{"mapControls":{"mapLegend":{"active":false}}}}};
+
+            const loadedData = keplerGl.KeplerGlSchema.load(
+              datasets,
+              config
+            );
+
+            // For some reason Kepler overwrites the config without extra wait time
+            window.setTimeout(() => {
+              store.dispatch(
+                keplerGl.addDataToMap({
+                  datasets: loadedData.datasets,
+                  config: loadedData.config,
+                  options: {
+                    centerMap: false,
+                  },
+                })
+              );
+            }, 500);
+          }(KeplerGl, store))
+        </script>
+      </body>
+    </html>
+  
